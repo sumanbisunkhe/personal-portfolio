@@ -270,13 +270,22 @@ export function createChatRouter(): express.Router {
   const router = express.Router();
 
   router.get("/health", (_req: Request, res: Response) => {
-    json(res, 200, { ok: true, configured: Boolean(apiKey), model: OPENAI_MODEL });
+    json(res as unknown as ChatResponse, 200, {
+      ok: true,
+      configured: Boolean(apiKey),
+      model: OPENAI_MODEL,
+    });
   });
 
   router.post("/chat", (req: Request, res: Response) => {
-    void handleChat(req, res).catch(() => {
-      if (!res.writableEnded) {
-        json(res, 500, { error: "Something went wrong." });
+    void handleChat(
+      req as unknown as ChatRequest,
+      res as unknown as ChatResponse
+    ).catch(() => {
+      if (!res.headersSent) {
+        json(res as unknown as ChatResponse, 500, {
+          error: "Something went wrong.",
+        });
       }
     });
   });
