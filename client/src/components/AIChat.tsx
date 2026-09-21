@@ -371,6 +371,7 @@ export function AIChat() {
   return (
     <>
       <div className="ai-fab">
+        <span className="ai-launcher-label">Ask my assistant</span>
         <button
           ref={launcherRef}
           className="ai-launcher"
@@ -391,8 +392,7 @@ export function AIChat() {
               <Bot size={17} />
             </span>
             <span className="ai-brand">
-              <b>Suman AI</b>
-              <small>Personal Assistant <i aria-hidden="true" /> Active</small>
+              <b>Suman's Assistant</b>
             </span>
             <span className="ai-head-actions">
               <button
