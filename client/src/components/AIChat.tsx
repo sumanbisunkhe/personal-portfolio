@@ -295,6 +295,15 @@ export function AIChat() {
         throw new Error(data?.error || "Request failed. Please try again.");
       }
 
+      if (res.headers.get("content-type")?.includes("application/json")) {
+        const payload = (await res.json()) as { content?: string; error?: string };
+        if (payload.error) throw new Error(payload.error);
+        if (typeof payload.content === "string" && payload.content.trim()) {
+          setTurns((prev) => [...prev, { role: "assistant", content: payload.content! }]);
+        }
+        return;
+      }
+
       const reader = res.body.getReader();
       const decoder = new TextDecoder();
       let buffer = "";
