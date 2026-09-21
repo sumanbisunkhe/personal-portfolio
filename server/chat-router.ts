@@ -59,7 +59,13 @@ type ChatRequest = Pick<IncomingMessage, "headers" | "socket" | "on"> &
   AsyncIterable<unknown> & { body?: unknown };
 type ChatResponse = Pick<
   ServerResponse,
-  "statusCode" | "setHeader" | "end" | "flushHeaders" | "write" | "writableEnded"
+  | "statusCode"
+  | "setHeader"
+  | "end"
+  | "flushHeaders"
+  | "write"
+  | "writableEnded"
+  | "on"
 >;
 
 // This handler only uses APIs available on both the Express Response and the
@@ -188,7 +194,7 @@ export async function handleChat(req: ChatRequest, res: ChatResponse): Promise<v
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), AI_TIMEOUT_MS);
   let clientClosed = false;
-  req.on("close", () => {
+  res.on("close", () => {
     clientClosed = true;
     controller.abort();
   });
