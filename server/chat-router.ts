@@ -1,8 +1,8 @@
 import express from "express";
 import fs from "node:fs";
+import type { IncomingMessage, ServerResponse } from "node:http";
 import path from "node:path";
 import type { Request, Response } from "express";
-import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { AI_SYSTEM_PROMPT } from "../shared/ai-system-prompt";
 import { sanitizeMessages } from "../shared/chat";
 
@@ -55,8 +55,12 @@ const AI_TIMEOUT_MS = Number(process.env.AI_TIMEOUT_MS || 60_000);
 const AI_RETRY_COUNT = Number(process.env.AI_RETRY_COUNT || 2);
 const MAX_BODY_BYTES = 256 * 1024;
 
-type ChatRequest = Request | VercelRequest;
-type ChatResponse = Response | VercelResponse;
+type ChatRequest = Pick<IncomingMessage, "headers" | "socket" | "on"> &
+  AsyncIterable<unknown> & { body?: unknown };
+type ChatResponse = Pick<
+  ServerResponse,
+  "statusCode" | "setHeader" | "end" | "flushHeaders" | "write" | "writableEnded"
+>;
 
 // This handler only uses APIs available on both the Express Response and the
 // raw Node/connect Response, so it can be mounted by the Vite dev server too.
@@ -84,13 +88,15 @@ function rateLimited(ip: string): boolean {
 }
 
 async function readJsonBody(req: ChatRequest): Promise<unknown> {
-  const rawBody = (req as Request & { body?: unknown }).body;
+  const rawBody = req.body;
   if (rawBody !== undefined) return rawBody;
 
   const chunks: Buffer[] = [];
   let size = 0;
   for await (const chunk of req) {
-    const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+    const buf = Buffer.isBuffer(chunk)
+      ? chunk
+      : Buffer.from(chunk as string | Uint8Array);
     size += buf.length;
     if (size > MAX_BODY_BYTES) return null;
     chunks.push(buf);
@@ -257,11 +263,11 @@ export async function handleChat(req: ChatRequest, res: ChatResponse): Promise<v
 export function createChatRouter(): express.Router {
   const router = express.Router();
 
-  router.get("/health", (_req, res) => {
+  router.get("/health", (_req: Request, res: Response) => {
     json(res, 200, { ok: true, configured: Boolean(apiKey), model: OPENAI_MODEL });
   });
 
-  router.post("/chat", (req, res) => {
+  router.post("/chat", (req: Request, res: Response) => {
     void handleChat(req, res).catch(() => {
       if (!res.writableEnded) {
         json(res, 500, { error: "Something went wrong." });
