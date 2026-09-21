@@ -1,5 +1,5 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
-import { handleChat } from "../server/chat-router";
+import { handleChat } from "../server/chat-router.js";
 
 export const config = {
   maxDuration: 60,
