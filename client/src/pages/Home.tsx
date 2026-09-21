@@ -427,7 +427,10 @@ export default function Home() {
         </nav>
         <button
           className="mobile-menu"
-          onClick={() => setMenuOpen(!menuOpen)}
+          onClick={() => {
+            setMenuOpen(!menuOpen);
+            window.dispatchEvent(new Event("aichat:close"));
+          }}
           aria-label="Toggle menu"
         >
           {menuOpen ? <X /> : <Menu />}

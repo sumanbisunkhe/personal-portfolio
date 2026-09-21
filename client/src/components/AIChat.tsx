@@ -250,6 +250,15 @@ export function AIChat() {
     return () => window.removeEventListener("keydown", onKey);
   }, [open]);
 
+  useEffect(() => {
+    const onCloseRequest = () => {
+      abortRef.current?.abort();
+      setOpen(false);
+    };
+    window.addEventListener("aichat:close", onCloseRequest);
+    return () => window.removeEventListener("aichat:close", onCloseRequest);
+  }, []);
+
   function close() {
     abortRef.current?.abort();
     setOpen(false);
