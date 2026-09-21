@@ -411,6 +411,10 @@ export function AIChat() {
             </span>
             <span className="ai-brand">
               <b>Suman's Assistant</b>
+              <small>
+                <i aria-hidden="true" />
+                Online
+              </small>
             </span>
             <span className="ai-head-actions">
               <button
