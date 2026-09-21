@@ -282,7 +282,8 @@ export function createChatRouter(): express.Router {
       req as unknown as ChatRequest,
       res as unknown as ChatResponse
     ).catch(() => {
-      if (!res.headersSent) {
+      const responseState = res as unknown as { headersSent: boolean };
+      if (!responseState.headersSent) {
         json(res as unknown as ChatResponse, 500, {
           error: "Something went wrong.",
         });
