@@ -2,6 +2,7 @@ import express from "express";
 import fs from "node:fs";
 import path from "node:path";
 import type { Request, Response } from "express";
+import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { AI_SYSTEM_PROMPT } from "../shared/ai-system-prompt";
 import { sanitizeMessages } from "../shared/chat";
 
@@ -54,10 +55,13 @@ const AI_TIMEOUT_MS = Number(process.env.AI_TIMEOUT_MS || 60_000);
 const AI_RETRY_COUNT = Number(process.env.AI_RETRY_COUNT || 2);
 const MAX_BODY_BYTES = 256 * 1024;
 
+type ChatRequest = Request | VercelRequest;
+type ChatResponse = Response | VercelResponse;
+
 // This handler only uses APIs available on both the Express Response and the
 // raw Node/connect Response, so it can be mounted by the Vite dev server too.
 
-function clientIp(req: Request): string {
+function clientIp(req: ChatRequest): string {
   const xff = req.headers["x-forwarded-for"];
   if (typeof xff === "string" && xff) return xff.split(",")[0].trim();
   return req.socket.remoteAddress || "unknown";
@@ -79,7 +83,7 @@ function rateLimited(ip: string): boolean {
   return false;
 }
 
-async function readJsonBody(req: Request): Promise<unknown> {
+async function readJsonBody(req: ChatRequest): Promise<unknown> {
   const rawBody = (req as Request & { body?: unknown }).body;
   if (rawBody !== undefined) return rawBody;
 
@@ -100,7 +104,7 @@ async function readJsonBody(req: Request): Promise<unknown> {
   }
 }
 
-function json(res: Response, status: number, payload: object): void {
+function json(res: ChatResponse, status: number, payload: object): void {
   res.statusCode = status;
   res.setHeader("Content-Type", "application/json");
   res.end(JSON.stringify(payload));
@@ -148,7 +152,7 @@ async function fetchUpstream(
   }
 }
 
-async function handleChat(req: Request, res: Response): Promise<void> {
+export async function handleChat(req: ChatRequest, res: ChatResponse): Promise<void> {
   if (rateLimited(clientIp(req))) {
     json(res, 429, {
       error: "Too many requests. Please try again in a few minutes.",
